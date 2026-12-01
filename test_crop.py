@@ -1,15 +1,8 @@
-
+from booth.camera import capture_four_photos
 from booth.composer import create_card
 
-photo_paths = [
-    "captures/originals/photo_1.jpg",
-    "captures/originals/photo_2.jpg",
-    "captures/originals/photo_3.jpg",
-    "captures/originals/photo_4.jpg"
-]
+# 模擬拍攝四張照片
+photo_paths = capture_four_photos()
 
-card = create_card(photo_paths)
-
-card.save("cards/composer_test.jpg")
-
-print("四格拍貼卡製作完成！")
+# 合成拍貼卡
+create_card(photo_paths)
