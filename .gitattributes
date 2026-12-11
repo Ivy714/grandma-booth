@@ -1,0 +1,8 @@
+# 讓 Windows 與 Raspberry Pi 之間換行不會互相打架
+* text=auto
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ttf binary
+*.zip binary

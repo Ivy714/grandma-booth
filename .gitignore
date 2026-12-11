@@ -1,4 +1,3 @@
-
 # Python
 __pycache__/
 *.py[cod]
@@ -11,12 +10,13 @@ venv/
 # Environment variables / secrets
 .env
 
-# Player photos and generated cards
+# Player photos and generated cards（玩家照片絕對不進版控）
 captures/*
-!captures/originals/
-!captures/originals/.gitkeep
+!captures/.gitkeep
 cards/*
 !cards/.gitkeep
+usb_sim/
+screenshots/
 
 # Database
 data/*.db
