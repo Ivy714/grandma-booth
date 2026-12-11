@@ -13,12 +13,13 @@
 """
 import json
 import re
-from config import CARDS_DIR, CHARACTERS_DIR, FONT_PIXEL, FRAMES, FRAMES_DIR, PARTNERS
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
+
+from config import CARDS_DIR, FONT_PIXEL, FRAMES, FRAMES_DIR
 
 
 @dataclass
@@ -29,7 +30,6 @@ class FrameSpec:
     windows: list                      # [(x, y, w, h), ...] 由上到下
     text_boxes: dict = field(default_factory=dict)    # {"result": (x,y,w,h), "date": (...)}
     text_color: tuple = (40, 30, 60)
-    character_box: tuple = None        # (x, y, w, h) 角色 PNG 疊合位置
 
 
 _cache = {}
@@ -50,15 +50,10 @@ def load_frame_spec(frame_id="default"):
             f"請先執行：python tools/make_frame_json.py assets/frames/{png.name}"
         )
     data = json.loads(meta.read_text(encoding="utf-8"))
-    size = tuple(data["size"])
-    default_char_box = (max(0, size[0] - 250), max(0, size[1] - 310), 230, 290)
-    raw_char_box = data.get("character_box")
-    char_box = tuple(raw_char_box) if raw_char_box else default_char_box
     spec = FrameSpec(
         frame_id=frame_id,
         png_path=png,
-        size=size,
-        character_box=char_box,
+        size=tuple(data["size"]),
         windows=[tuple(w) for w in data["windows"]],
         text_boxes={k: tuple(v) for k, v in data.get("text_boxes", {}).items()},
         text_color=tuple(data.get("text_color", (40, 30, 60))),
@@ -118,36 +113,9 @@ def result_text(result, partner_name=None):
 def _safe(name):
     return re.sub(r"[^\w\u4e00-\u9fff-]+", "_", name or "player").strip("_") or "player"
 
-def _resolve_character_png(partner_id=None, partner_name=None):
-    pid = partner_id
-    if not pid and partner_name:
-        for k, info in PARTNERS.items():
-            if info.get("name") == partner_name:
-                pid = k
-                break
-    if not pid:
-        return None
-    candidate = CHARACTERS_DIR / f"{pid}.png"
-    return candidate if candidate.exists() else None
-
-
-def _paste_character(card, png_path, box):
-    x, y, bw, bh = box
-    char_img = Image.open(png_path).convert("RGBA")
-    ow, oh = char_img.size
-    scale = min(bw / ow, bh / oh)
-    nw, nh = max(1, int(round(ow * scale))), max(1, int(round(oh * scale)))
-    char_img = char_img.resize((nw, nh), Image.Resampling.LANCZOS)
-    # 水平置中、底部對齊角色框下緣
-    px = x + (bw - nw) // 2
-    py = y + (bh - nh)
-    layer = Image.new("RGBA", card.size, (0, 0, 0, 0))
-    layer.paste(char_img, (px, py))
-    return Image.alpha_composite(card, layer)
-
 
 def make_card(photo_paths, frame_id="default", result=None, partner_name=None,
-              out_dir=None, filename=None, partner_id=None):
+              out_dir=None, filename=None):
     spec = load_frame_spec(frame_id)
     if len(photo_paths) != len(spec.windows):
         raise ValueError(
@@ -160,9 +128,7 @@ def make_card(photo_paths, frame_id="default", result=None, partner_name=None,
         photo = Image.open(path).convert("RGB")
         card.paste(crop_to_fit(photo, w, h), (x, y))
     card = Image.alpha_composite(card, frame)       # 相框在最上層，透明處露出照片
-    char_png = _resolve_character_png(partner_id=partner_id, partner_name=partner_name)
-    if char_png is not None and spec.character_box:
-        card = _paste_character(card, char_png, spec.character_box)
+
     draw = ImageDraw.Draw(card)
     if "result" in spec.text_boxes:
         text = result_text(result, partner_name)

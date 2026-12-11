@@ -506,7 +506,6 @@ class CardScreen(Screen):
                 frame_id=partner["frame"],
                 result=result,
                 partner_name=partner["name"],
-                partner_id=partner_id,
             )
             self.export = export_card(self.card_path, sim=self.app.sim)
             svc = self.app.services

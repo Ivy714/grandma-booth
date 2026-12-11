@@ -10,7 +10,7 @@ SCREEN_HEIGHT = 320
 FPS = 30
 SCANLINES = True            # 復古 CRT 掃描線；若 Pi 上覺得卡，改成 False
 
-# ---------------------------------------------------------------- 視覺主題：Retro Pixel × Taiwanese Comic
+# ------------------------------------------ 視覺主題：Retro Pixel × Taiwanese Comic
 COLORS = {
     "background": (23, 27, 45),
     "primary": (232, 93, 93),
@@ -65,12 +65,13 @@ USB_SIM_DIR = PROJECT_DIR / "usb_sim"        # 模擬模式下代替 USB 隨身�
 FRAMES = {
     "default": "frame_default",   # 紫色數學塗鴉
     "math": "frame_math",
+    "grandma": "frame_grandma",     # 阿嬤的漫畫風格
 }
 
 # ---------------------------------------------------------------- 合照對象
 # order：選擇畫面的排列順序；frame：對應的相框 id（目前都用 default，之後有新相框再改）
 PARTNERS = {
-    "grandma": {"name": "阿嬤", "frame": "default", "icon": "grandma"},
+    "grandma": {"name": "阿嬤", "frame": "grandma", "icon": "grandma"},
     "idol_a": {"name": "偶像 A", "frame": "math", "icon": "star"},
     "idol_b": {"name": "偶像 B", "frame": "default", "icon": "heart"},
 }
@@ -86,8 +87,8 @@ KEY_TO_COLOR = {"r": "red", "y": "yellow", "b": "blue", "g": "green"}
 GPIO_LEDS = {"red": 21, "yellow": 5, "green": 6, "blue": 12}
 # 紅鍵 Pin 36(GPIO16)、黃鍵 Pin 33(GPIO13)、綠鍵 Pin 37(GPIO26)、藍鍵 Pin 35(GPIO19)
 GPIO_BUTTONS = {"red": 16, "yellow": 13, "green": 26, "blue": 19}
-GPIO_START_BUTTON = 20                                                # 實體針 38（白色開始鍵）
-GPIO_START_LED = None                                                 # 已移除白色開始燈
+GPIO_START_BUTTON = 20   # 實體針 38（白色開始鍵）
+GPIO_START_LED = None   # 已移除白色開始燈
 # 螢幕（SPI 顯示 + 觸控）用掉的 BCM 腳位，實體針 26、24、21、19、23、11、18、22。
 # 這些腳位不可以拿來接 LED 或按鈕；core/hardware.py 會在啟動時檢查。
 SCREEN_GPIO = {7, 8, 9, 10, 11, 17, 24, 25}
