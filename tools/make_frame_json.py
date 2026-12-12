@@ -2,7 +2,7 @@
 從相框 PNG 的透明區域自動偵測「相片視窗」，寫出同名 .json。
 
 用法：
-    python tools/make_frame_json.py assets/frames/frame_default.png
+    python tools/make_frame_json.py assets/frames/frame_classic.png
     python tools/make_frame_json.py assets/frames/*.png
     python tools/make_frame_json.py assets/frames/frame_grandma.png --min-width-ratio 0.35
 

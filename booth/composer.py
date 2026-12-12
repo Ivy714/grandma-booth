@@ -3,7 +3,7 @@
 
     card_path = make_card(
         photo_paths,                      # 4 張照片，順序 = 相框由上到下
-        frame_id="default",               # config.FRAMES 裡的 id
+        frame_id="classic",               # config.FRAMES 裡的 id
         result=GameResult(...),           # 可省略；有的話會把成績寫進相框的文字框
         partner_name="阿嬤",
     )
@@ -35,7 +35,7 @@ class FrameSpec:
 _cache = {}
 
 
-def load_frame_spec(frame_id="default"):
+def load_frame_spec(frame_id="classic"):
     if frame_id in _cache:
         return _cache[frame_id]
     if frame_id not in FRAMES:
@@ -62,7 +62,7 @@ def load_frame_spec(frame_id="default"):
     return spec
 
 
-def window_aspect(frame_id="default"):
+def window_aspect(frame_id="classic"):
     """第一個視窗的寬高比。拍照畫面會照這個比例裁切，讓「預覽看到的 = 卡片上看到的」。"""
     x, y, w, h = load_frame_spec(frame_id).windows[0]
     return w / h
@@ -114,7 +114,7 @@ def _safe(name):
     return re.sub(r"[^\w\u4e00-\u9fff-]+", "_", name or "player").strip("_") or "player"
 
 
-def make_card(photo_paths, frame_id="default", result=None, partner_name=None,
+def make_card(photo_paths, frame_id="classic", result=None, partner_name=None,
               out_dir=None, filename=None):
     spec = load_frame_spec(frame_id)
     if len(photo_paths) != len(spec.windows):

@@ -36,16 +36,16 @@ class ComposerTest(unittest.TestCase):
                 self.assertLessEqual(y + h, spec.size[1])
 
     def test_card_has_frame_size_and_photo_shows_through(self):
-        spec = composer.load_frame_spec("default")
+        spec = composer.load_frame_spec("classic")
         photos = make_photos(self.dir, len(spec.windows))
-        out = composer.make_card(photos, "default", GameResult(nickname="小明", fail_level=5),
+        out = composer.make_card(photos, "classic", GameResult(nickname="小明", fail_level=5),
                                  "阿嬤", out_dir=self.dir)
         self.assertTrue(out.exists())
         card = Image.open(out)
         self.assertEqual(card.size, spec.size)
         # 第一個視窗左上角附近應該是第一張照片的底色（紅），不是相框
         x, y, w, h = spec.windows[0]
-        r, g, b = card.getpixel((x + 8, y + 8))
+        r, g, b = card.getpixel((x + 120, y + 120))
         self.assertGreater(r, 200)
         self.assertLess(b, 160)
 
@@ -82,7 +82,7 @@ class ComposerTest(unittest.TestCase):
 
     def test_wrong_photo_count_is_rejected(self):
         with self.assertRaises(ValueError):
-            composer.make_card(make_photos(self.dir, 2), "default", out_dir=self.dir)
+            composer.make_card(make_photos(self.dir, 2), "classic", out_dir=self.dir)
 
     def test_unknown_frame_is_rejected(self):
         with self.assertRaises(KeyError):

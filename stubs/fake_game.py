@@ -126,11 +126,10 @@ class FakeGame:
 
 
 def fake_partners(result):
-    """假的解鎖規則：越晚失敗，可以選的對象越多。真正規則在 B 的 unlock_rules.json。"""
-    if result.passed or (result.fail_level or 0) >= 8:
-        return ["grandma", "idol_a", "idol_b"]
+    if result.passed:
+        return ["grandma", "lucky", "classic", "idol_v"]
     if (result.fail_level or 0) >= 4:
-        return ["grandma", "idol_a"]
+        return ["grandma", "lucky", "classic"]
     return ["grandma"]
 
 

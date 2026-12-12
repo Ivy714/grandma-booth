@@ -1,8 +1,7 @@
 {
   "fail": [
     {"levels": [1, 3], "partners": ["grandma"]},
-    {"levels": [4, 7], "partners": ["grandma", "idol_a"]},
-    {"levels": [8, 10], "partners": ["grandma", "idol_a", "idol_b"]}
+    {"levels": [4, 10], "partners": ["grandma", "lucky", "classic"]}
   ],
-  "passed": ["grandma", "idol_a", "idol_b"]
+  "passed": ["grandma", "lucky", "classic", "idol_v"]
 }

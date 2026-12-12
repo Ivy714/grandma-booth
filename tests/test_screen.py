@@ -75,8 +75,10 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(app.state, "CHOOSE_PARTNER")
         screen = app.screens["CHOOSE_PARTNER"]
         self.assertTrue(screen.buttons["grandma"].enabled)
-        self.assertFalse(screen.buttons["idol_b"].enabled)       # 第 4 關失敗：解鎖阿嬤與偶像 A，偶像 B 還是鎖著
-        app.click(screen.buttons["idol_b"].rect.center)          # 點未解鎖的按鈕不會有反應
+        self.assertTrue(screen.buttons["lucky"].enabled)
+        self.assertTrue(screen.buttons["classic"].enabled)
+        self.assertFalse(screen.buttons["idol_v"].enabled)       # 第 4 關失敗：解鎖阿嬤與雙美編框，偶像 V 還是鎖著
+        app.click(screen.buttons["idol_v"].rect.center)          # 點未解鎖的按鈕不會有反應
         self.assertEqual(app.state, "CHOOSE_PARTNER")
         app.click(screen.buttons["grandma"].rect.center)
         self.assertEqual(app.state, "BOOTH")
@@ -125,7 +127,7 @@ class FlowTest(unittest.TestCase):
         contexts = {
             "RESULT": {"result": result},
             "CHOOSE_PARTNER": {"result": result},
-            "BOOTH": {"partner_id": "idol_a", "result": result},
+            "BOOTH": {"partner_id": "lucky", "result": result},
         }
         for name in app.screens:
             if name == "CARD":
