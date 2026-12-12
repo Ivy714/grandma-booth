@@ -63,19 +63,21 @@ USB_SIM_DIR = PROJECT_DIR / "usb_sim"        # 模擬模式下代替 USB 隨身�
 #   python tools/make_frame_json.py assets/frames/xxx.png
 # 再到這裡加一行即可。
 FRAMES = {
-    "default": "frame_default",   # 紫色數學塗鴉
-    "math": "frame_math",
     "grandma": "frame_grandma",     # 阿嬤的漫畫風格
+    "lucky": "frame_lucky",         # 韓系藍底波點幸運框
+    "classic": "frame_classic",     # 經典黑白報紙框
+    "idol_v": "frame_idol_v",       # 偶像 V 專屬合照框
 }
 
 # ---------------------------------------------------------------- 合照對象
-# order：選擇畫面的排列順序；frame：對應的相框 id（目前都用 default，之後有新相框再改）
+# order：選擇畫面的排列順序；frame：對應的相框 id
 PARTNERS = {
     "grandma": {"name": "阿嬤", "frame": "grandma", "icon": "grandma"},
-    "idol_a": {"name": "偶像 A", "frame": "math", "icon": "star"},
-    "idol_b": {"name": "偶像 B", "frame": "default", "icon": "heart"},
+    "lucky": {"name": "韓系幸運框", "frame": "lucky", "icon": "clover"},
+    "classic": {"name": "經典黑白框", "frame": "classic", "icon": "camera"},
+    "idol_v": {"name": "偶像 V", "frame": "idol_v", "icon": "star"},
 }
-PARTNER_ORDER = ("grandma", "idol_a", "idol_b")
+PARTNER_ORDER = ("grandma", "lucky", "classic", "idol_v")
 
 # ---------------------------------------------------------------- 模擬模式鍵盤
 # 沒有實體按鈕時：R / Y / B / G = 四色按鈕，Enter = 開始鍵

@@ -127,19 +127,22 @@ class PartnersAndDialogueTest(unittest.TestCase):
     def test_default_unlock_rules(self):
         with mock.patch.object(memory_game, "_load_json", return_value=None):
             self.assertEqual(get_partners(GameResult(fail_level=2)), ["grandma"])
-            self.assertEqual(get_partners(GameResult(fail_level=5)), ["grandma", "idol_a"])
-            self.assertEqual(get_partners(GameResult(fail_level=9)), ["grandma", "idol_a", "idol_b"])
-            self.assertEqual(get_partners(GameResult(passed=True, max_level=10)), ["grandma", "idol_a", "idol_b"])
+            self.assertEqual(get_partners(GameResult(fail_level=5)), ["grandma", "lucky", "classic"])
+            self.assertEqual(get_partners(GameResult(fail_level=9)), ["grandma", "lucky", "classic"])
+            self.assertEqual(
+                get_partners(GameResult(passed=True, max_level=10)),
+                ["grandma", "lucky", "classic", "idol_v"],
+            )
 
     def test_custom_rules_unknown_ids_dropped_and_grandma_fallback(self):
-        rules = {"fail": [{"levels": [1, 10], "partners": ["nobody"]}], "passed": ["idol_b"]}
+        rules = {"fail": [{"levels": [1, 10], "partners": ["nobody"]}], "passed": ["idol_v"]}
         with mock.patch.object(memory_game, "_load_json", return_value=rules):
             self.assertEqual(get_partners(GameResult(fail_level=3)), ["grandma"])
-            self.assertEqual(get_partners(GameResult(passed=True)), ["idol_b"])
+            self.assertEqual(get_partners(GameResult(passed=True)), ["idol_v"])
 
     def test_broken_rules_file_falls_back_to_defaults(self):
         with mock.patch.object(memory_game, "_load_json", return_value=["壞掉的格式"]):
-            self.assertEqual(get_partners(GameResult(fail_level=5)), ["grandma", "idol_a"])
+            self.assertEqual(get_partners(GameResult(fail_level=5)), ["grandma", "lucky", "classic"])
 
     def test_shipped_json_files_are_valid(self):
         self.assertIsInstance(memory_game._load_json("dialogue.json"), dict)

@@ -43,8 +43,8 @@ class FakeGameTest(unittest.TestCase):
 
     def test_partners_unlock_with_progress(self):
         self.assertEqual(fake_partners(GameResult(fail_level=2)), ["grandma"])
-        self.assertIn("idol_a", fake_partners(GameResult(fail_level=5)))
-        self.assertEqual(len(fake_partners(GameResult(passed=True))), 3)
+        self.assertIn("lucky", fake_partners(GameResult(fail_level=5)))
+        self.assertEqual(len(fake_partners(GameResult(passed=True))), 4)
 
     def test_scores_shape(self):
         for row in fake_top_scores(3):

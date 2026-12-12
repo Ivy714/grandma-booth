@@ -135,6 +135,27 @@ _HEART = [
     "...###...",
     "....#....",
 ]
+_CLOVER = [
+    ".##...##.",
+    "####.####",
+    ".###.###.",
+    "...###...",
+    ".###.###.",
+    "####.####",
+    ".##.#.##.",
+    "....#....",
+    "...##....",
+]
+_CAMERA = [
+    "...###...",
+    ".#######.",
+    "#########",
+    "###...###",
+    "###.#.###",
+    "###...###",
+    "#########",
+    "#########",
+]
 _LOCK = [
     "..#####..",
     ".##...##.",
@@ -169,6 +190,10 @@ def get_icon(name, scale=3, color=None):
         img = _grid_icon(_STAR, color or (255, 209, 102), scale)
     elif name == "heart":
         img = _grid_icon(_HEART, color or (232, 93, 93), scale)
+    elif name == "clover":
+        img = _grid_icon(_CLOVER, color or (135, 195, 255), scale)
+    elif name == "camera":
+        img = _grid_icon(_CAMERA, color or (235, 235, 240), scale)
     elif name == "lock":
         img = _grid_icon(_LOCK, color or (160, 165, 190), scale)
     else:

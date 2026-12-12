@@ -14,7 +14,7 @@ from booth.composer import load_frame_spec, make_card  # noqa: E402
 from config import FIXTURES_DIR  # noqa: E402
 from core.models import GameResult  # noqa: E402
 
-frame_id = sys.argv[1] if len(sys.argv) > 1 else "default"
+frame_id = sys.argv[1] if len(sys.argv) > 1 else "classic"
 count = len(load_frame_spec(frame_id).windows)
 photos = sorted(FIXTURES_DIR.glob("photo_*.jpg"))
 if not photos:
