@@ -211,6 +211,10 @@ if __name__ == "__main__":
     args = parse_args()
     app = None
     try:
+        from core.privacy import cleanup_expired
+        removed = cleanup_expired()
+        print(f"[privacy] 已清理 {removed} 個過期照片檔案")
+
         app = App(
             sim=args.sim,
             fullscreen=args.fullscreen,

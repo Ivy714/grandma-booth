@@ -535,6 +535,9 @@ class CardScreen(Screen):
                 result=result,
                 partner_name=partner["name"],
             )
+            from core.privacy import cleanup_originals
+            cleanup_originals(photos)
+            
             self.export = export_card(self.card_path, sim=self.app.sim)
             svc = self.app.services
             svc.save_play(result, partner_id, self.card_path.name)
