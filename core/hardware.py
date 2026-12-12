@@ -1,11 +1,12 @@
 """
-實體 LED 與按鈕（四色 LED、四色按鈕、白色開始燈、開始鍵）。腳位在 config.py。
+實體 LED 與按鈕（四色 LED、四色按鈕、白色開始鍵；已移除白色開始燈，GPIO_START_LED = None）。
+腳位定義一律以 config.py 為準。
 
-    hw = make_hardware(sim=False)       # 沒有 Pi、沒接線時回傳 None，程式照常用鍵盤與觸控
+    hw = make_hardware(sim=False)       # 正式模式初始化實體 GPIO；sim=True 時回傳 None
     for event in hw.poll(now):          # 每一幀呼叫；event 是 "red" "yellow" "blue" "green" 或 "start"
         ...
     hw.show("red")                      # 同一時間只亮一顆顏色 LED；None 全部熄滅
-    hw.set_start_led(True)              # 白色開始燈
+
 
 按鈕要接地（GPIO 接按鈕一端，另一端接 GND），程式啟用內部上拉電阻，按下時讀到低電位。
 LED 是高電位點亮，要串電阻。按下與放開都要穩定 25 毫秒才算數（防彈跳），長按只會送出一次。

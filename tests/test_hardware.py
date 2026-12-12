@@ -35,9 +35,11 @@ def make():
 
 class PinValidationTest(unittest.TestCase):
     def test_default_pins_are_valid_and_avoid_the_screen(self):
+        self.assertIsNone(GPIO_START_LED)
+        self.assertEqual(GPIO_START_BUTTON, 20)
         validate_pins(GPIO_LEDS, GPIO_BUTTONS, GPIO_START_BUTTON, GPIO_START_LED)
-        used = {*GPIO_LEDS.values(), *GPIO_BUTTONS.values(), GPIO_START_BUTTON, GPIO_START_LED}
-        self.assertEqual(len(used), 10)
+        used = {*GPIO_LEDS.values(), *GPIO_BUTTONS.values(), GPIO_START_BUTTON}
+        self.assertEqual(len(used), 9)
         self.assertFalse(used & SCREEN_GPIO)
 
     def test_screen_pin_is_rejected(self):
@@ -59,6 +61,12 @@ class PinValidationTest(unittest.TestCase):
 
 
 class ButtonTest(unittest.TestCase):
+    def test_buttons_use_configured_pins(self):
+        hw = make()
+        color_pins = {c: b.pin for c, b in hw._buttons.items() if c != "start"}
+        self.assertEqual(color_pins, GPIO_BUTTONS)
+        self.assertEqual(hw._buttons["start"].pin, GPIO_START_BUTTON)
+
     def test_press_is_reported_once_after_debounce(self):
         hw = make()
         hw._buttons["red"].is_pressed = True
@@ -106,26 +114,22 @@ class LedTest(unittest.TestCase):
         hw.show(None)
         self.assertFalse(any(led.lit for led in hw._leds.values()))
 
-    def test_start_led(self):
+    def test_no_start_led_when_disabled(self):
         hw = make()
+        self.assertIsNone(hw._start_led)
         hw.set_start_led(True)
-        self.assertTrue(hw._start_led.lit)
         hw.set_start_led(False)
-        self.assertFalse(hw._start_led.lit)
 
     def test_leds_use_configured_pins(self):
         hw = make()
         self.assertEqual({c: led.pin for c, led in hw._leds.items()}, GPIO_LEDS)
-        self.assertEqual(hw._start_led.pin, GPIO_START_LED)
 
     def test_close_turns_everything_off(self):
         hw = make()
         hw.show("green")
-        hw.set_start_led(True)
         hw.close()
         self.assertFalse(any(led.lit for led in hw._leds.values()))
-        self.assertFalse(hw._start_led.lit)
-        self.assertTrue(hw._start_led.closed)
+        self.assertTrue(all(led.closed for led in hw._leds.values()))
 
 
 if __name__ == "__main__":

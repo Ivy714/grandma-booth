@@ -62,7 +62,8 @@ def save_play(result, partner, photo_file, db_path=None):
     """將一輪遊戲結果與紀念卡檔名寫入 SQLite plays 資料表。"""
     nickname, max_level, passed, fail_level, duration_sec = _extract_fields(result)
     created_at = datetime.now().isoformat(timespec="seconds")
-    with _connect(db_path) as conn:
+    conn = _connect(db_path)
+    try:
         _ensure_schema(conn)
         cur = conn.execute(
             """
@@ -85,11 +86,14 @@ def save_play(result, partner, photo_file, db_path=None):
         )
         conn.commit()
         return int(cur.lastrowid)
+    finally:
+        conn.close()
 
 
 def get_top_scores(limit=5, db_path=None):
     """讀取排行榜前 N 名（優先通關、再比最高關卡、再比秒數越短越好）。"""
-    with _connect(db_path) as conn:
+    conn = _connect(db_path)
+    try:
         _ensure_schema(conn)
         rows = conn.execute(
             """
@@ -101,6 +105,8 @@ def get_top_scores(limit=5, db_path=None):
             """,
             (int(limit),),
         ).fetchall()
+    finally:
+        conn.close()
     out = []
     for row in rows:
         item = dict(row)

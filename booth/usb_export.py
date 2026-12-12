@@ -64,7 +64,8 @@ def export_card(card_path, sim=False, mounts=None):
         dest_dir.mkdir(parents=True, exist_ok=True)
         dest = dest_dir / card_path.name
         shutil.copy2(card_path, dest)
-        with open(dest, "rb") as f:         # 確實寫進隨身碟，拔除時才不會壞檔
+        with open(dest, "r+b") as f:        # 讀寫模式開啟，Windows 與 Linux 皆可執行 fsync
+            f.flush()
             os.fsync(f.fileno())
     except OSError as exc:
         return ExportResult(False, f"複製失敗：{exc.strerror or exc}")

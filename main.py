@@ -93,12 +93,12 @@ class App:
         return event
 
     def start_pressed(self):
-        """實體開始鍵（或鍵盤 Enter）。"""
+        """實體開始鍵（或模擬模式鍵盤 Enter）。"""
         self.idle = 0.0
         self._apply(self.screen.on_start_key())
 
     def press_color(self, color):
-        """鍵盤模擬的四色按鈕。"""
+        """實體四色按鈕（或模擬模式鍵盤 R/Y/B/G）。"""
         self.idle = 0.0
         self._apply(self.screen.on_color(color))
 
@@ -116,12 +116,13 @@ class App:
                 self.running = False
             elif event.key == pygame.K_F12:
                 self.save_screenshot(f"manual_{int(time.time())}")
-            elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
-                self.start_pressed()
-            else:
-                color = KEY_TO_COLOR.get(pygame.key.name(event.key))
-                if color:
-                    self.press_color(color)
+            elif self.sim:
+                if event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                    self.start_pressed()
+                else:
+                    color = KEY_TO_COLOR.get(pygame.key.name(event.key))
+                    if color:
+                        self.press_color(color)
             return
         if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
             self.idle = 0.0
@@ -132,7 +133,7 @@ class App:
         for e in events:
             self._handle(self._to_logical(e))
         hw = self.services.hardware
-        if hw is not None:                       # 實體按鈕：和鍵盤、觸控走同一條路
+        if hw is not None:                       # 實體按鈕：和模擬輸入走同一條路
             for name in hw.poll(time.monotonic()):
                 if name == "start":
                     self.start_pressed()
@@ -181,7 +182,10 @@ class App:
             return
         self._closed = True
         try:
-            self.services.camera.stop()
+            if hasattr(self.services.camera, "close"):
+                self.services.camera.close()
+            else:
+                self.services.camera.stop()
         except Exception:
             pass
         try:

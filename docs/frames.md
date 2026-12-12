@@ -17,22 +17,6 @@ pip install -r requirements-dev.txt
 python tools/make_frame_json.py assets/frames/frame_xxx.png
 ```
 
-會偵測所有透明視窗，寫出 `frame_xxx.json`：
-
-```json
-{
-  "size": [591, 1772],
-  "windows": [[80, 254, 423, 241], ...],
-  "text_boxes": {"result": [250, 1688, 330, 40], "date": [250, 1732, 330, 34]},
-  "text_color": [84, 52, 140]
-}
-```
-
-- `windows`：自動偵測，格式 `[x, y, 寬, 高]`。
-- `text_boxes`（選填）：自己填。`result` 放「第 N 關陣亡｜阿嬤」，`date` 放日期。
-  相框沒有空白處可以放字，就留空，程式不會寫字。重新執行工具時，已填的內容不會被覆蓋。
-- `text_color`（選填）：文字顏色 `[R, G, B]`。
-
 ## 3. 註冊
 
 在 `config.py` 加一行：
