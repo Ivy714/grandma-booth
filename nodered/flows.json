@@ -1,0 +1,331 @@
+[
+    {
+        "id": "ceaf0a6ceea9dcec",
+        "type": "tab",
+        "label": "流程1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "gb_flow",
+        "type": "tab",
+        "label": "阿嬤拍貼機｜IoT",
+        "disabled": false,
+        "info": "SQLite 唯讀；MQTT 即時事件。"
+    },
+    {
+        "id": "gb_db",
+        "type": "sqlitedb",
+        "db": "C:\\Users\\chens\\OneDrive\\文件\\GitHub\\grandma-booth\\data\\grandma_booth.db",
+        "mode": "RO"
+    },
+    {
+        "id": "gb_broker",
+        "type": "mqtt-broker",
+        "name": "本機 Mosquitto",
+        "broker": "127.0.0.1",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "30",
+        "cleansession": true
+    },
+    {
+        "id": "gb_base",
+        "type": "ui-base",
+        "name": "阿嬤拍貼機",
+        "path": "/dashboard",
+        "includeClientData": true,
+        "acceptsClientConfig": [],
+        "showPathInSidebar": false,
+        "navigationStyle": "default",
+        "titleBarStyle": "default"
+    },
+    {
+        "id": "gb_theme",
+        "type": "ui-theme",
+        "name": "專題主題",
+        "colors": {
+            "surface": "#ffffff",
+            "primary": "#475d9b",
+            "bgPage": "#f2f4f8",
+            "groupBg": "#ffffff",
+            "groupOutline": "#d9deea"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "16px",
+            "groupGap": "12px",
+            "groupBorderRadius": "8px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "gb_page",
+        "type": "ui-page",
+        "name": "遊戲監控",
+        "ui": "gb_base",
+        "path": "/overview",
+        "icon": "dashboard",
+        "layout": "grid",
+        "theme": "gb_theme",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "order": 1,
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "gb_group",
+        "type": "ui-group",
+        "name": "遊戲資料",
+        "page": "gb_page",
+        "width": "12",
+        "height": "1",
+        "order": 1,
+        "showTitle": false,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "gb_tick",
+        "type": "inject",
+        "z": "gb_flow",
+        "name": "每 5 秒讀取資料",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 80,
+        "wires": [
+            [
+                "gb_sql"
+            ]
+        ]
+    },
+    {
+        "id": "gb_sql",
+        "type": "sqlite",
+        "z": "gb_flow",
+        "mydb": "gb_db",
+        "sqlquery": "fixed",
+        "sql": "SELECT id,nickname,max_level,passed,fail_level,duration_sec,created_at FROM plays ORDER BY id DESC",
+        "name": "SQLite 唯讀查詢",
+        "x": 380,
+        "y": 80,
+        "wires": [
+            [
+                "gb_stats"
+            ]
+        ]
+    },
+    {
+        "id": "gb_stats",
+        "type": "function",
+        "z": "gb_flow",
+        "name": "計算統計",
+        "func": "const rows = msg.payload; if (!Array.isArray(rows)) return null;\nconst passed=rows.filter(r=>r.passed).length;\nconst ranks=[...rows].sort((a,b)=>b.passed-a.passed || b.max_level-a.max_level || a.duration_sec-b.duration_sec || a.id-b.id).slice(0,5);\nconst failures=Array.from({length:10},(_,i)=>({level:i+1,count:rows.filter(r=>!r.passed && r.fail_level===i+1).length}));\nflow.set('stats',{total:rows.length,passed,rate:rows.length?(passed*100/rows.length).toFixed(1):'0.0',ranks,failures,recent:rows.slice(0,5),updated:new Date().toLocaleString('zh-TW')});\nflow.set('dbError',''); return msg;",
+        "outputs": 1,
+        "x": 610,
+        "y": 80,
+        "wires": [
+            [
+                "gb_render"
+            ]
+        ]
+    },
+    {
+        "id": "gb_mqtt",
+        "type": "mqtt in",
+        "z": "gb_flow",
+        "name": "遊戲事件",
+        "topic": "#",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "gb_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 140,
+        "y": 180,
+        "wires": [
+            [
+                "gb_event",
+                "gb_debug"
+            ]
+        ]
+    },
+    {
+        "id": "gb_event",
+        "type": "function",
+        "z": "gb_flow",
+        "name": "解析遊戲事件",
+        "func": "let p=msg.payload; try { if(typeof p==='string' || Buffer.isBuffer(p)) p=JSON.parse(p.toString()); } catch(e){return null;}\nif(!p || typeof p!=='object')return null;\nconst t=msg.topic; let line='';\nif(t==='game/start')line='遊戲開始';\nelse if(t==='game/level')line='第 '+p.level+' 關：'+(p.passed?'過關':'失敗');\nelse if(t==='game/result')line=p.passed?'全部通關':'遊戲結束';\nelse if(t==='photo/saved')line='紀念卡已完成'; else return null;\nflow.set('event',{line,topic:t,time:new Date().toLocaleString('zh-TW')}); return msg;",
+        "outputs": 1,
+        "x": 390,
+        "y": 180,
+        "wires": [
+            [
+                "gb_render"
+            ]
+        ]
+    },
+    {
+        "id": "gb_debug",
+        "type": "debug",
+        "z": "gb_flow",
+        "name": "MQTT 原始事件",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "x": 390,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "gb_status",
+        "type": "status",
+        "z": "gb_flow",
+        "name": "MQTT 連線狀態",
+        "scope": [
+            "gb_mqtt"
+        ],
+        "x": 140,
+        "y": 300,
+        "wires": [
+            [
+                "gb_statusfn"
+            ]
+        ]
+    },
+    {
+        "id": "gb_statusfn",
+        "type": "function",
+        "z": "gb_flow",
+        "name": "更新連線狀態",
+        "func": "flow.set('mqtt',msg.status.fill==='green'?'已連線':('未確認連線：'+msg.status.text)); return msg;",
+        "outputs": 1,
+        "x": 390,
+        "y": 300,
+        "wires": [
+            [
+                "gb_render"
+            ]
+        ]
+    },
+    {
+        "id": "gb_catch",
+        "type": "catch",
+        "z": "gb_flow",
+        "name": "SQLite 錯誤",
+        "scope": [
+            "gb_sql"
+        ],
+        "uncaught": false,
+        "x": 140,
+        "y": 380,
+        "wires": [
+            [
+                "gb_error"
+            ]
+        ]
+    },
+    {
+        "id": "gb_error",
+        "type": "function",
+        "z": "gb_flow",
+        "name": "顯示查詢錯誤",
+        "func": "flow.set('dbError',msg.error.message); return msg;",
+        "outputs": 1,
+        "x": 390,
+        "y": 380,
+        "wires": [
+            [
+                "gb_render"
+            ]
+        ]
+    },
+    {
+        "id": "gb_render",
+        "type": "function",
+        "z": "gb_flow",
+        "name": "整合儀表板資料",
+        "func": "msg.payload={stats:flow.get('stats')||null,event:flow.get('event')||null,mqtt:flow.get('mqtt')||'等待連線狀態',error:flow.get('dbError')||''}; return msg;",
+        "outputs": 1,
+        "x": 840,
+        "y": 180,
+        "wires": [
+            [
+                "gb_ui"
+            ]
+        ]
+    },
+    {
+        "id": "gb_ui",
+        "type": "ui-template",
+        "z": "gb_flow",
+        "group": "gb_group",
+        "page": "",
+        "ui": "",
+        "name": "專題統計儀表板",
+        "order": 1,
+        "width": "12",
+        "height": "0",
+        "format": "<template><div class=\"gbdash\" v-if=\"msg && msg.payload\"><h1>阿嬤！我有咧聽啦！</h1><p>MQTT：{{msg.payload.mqtt}} ｜ {{msg.payload.event?.line || '等待遊戲事件'}}</p><p>{{msg.payload.event?.time}}</p><p v-if=\"msg.payload.error\" style=\"color:#b91c1c\">資料庫讀取失敗：{{msg.payload.error}}</p><div v-if=\"msg.payload.stats\" class=\"gbstats\"><div class=\"gbkpis\"><div>已儲存遊玩紀錄<strong>{{msg.payload.stats.total}}</strong></div><div>通關次數<strong>{{msg.payload.stats.passed}}</strong></div><div>通關率<strong>{{msg.payload.stats.rate}}%</strong></div></div><h2>前五名排行榜</h2><table><thead><tr><th>排名</th><th>玩家</th><th>成績</th><th>秒數</th></tr></thead><tbody><tr v-for=\"(r,i) in msg.payload.stats.ranks\" :key=\"r.id\"><td>{{i+1}}</td><td>{{r.nickname}}</td><td>{{r.passed?'通關':'第 '+r.max_level+' 關'}}</td><td>{{r.duration_sec}}</td></tr></tbody></table><h2>各關失敗次數</h2><div v-for=\"r in msg.payload.stats.failures\" :key=\"r.level\" class=\"gbbar\"><span>第 {{r.level}} 關</span><progress :value=\"r.count\" :max=\"Math.max(1,...msg.payload.stats.failures.map(x=>x.count))\"></progress><span>{{r.count}}</span></div><h2>最近五筆紀錄</h2><table><thead><tr><th>時間</th><th>玩家</th><th>成績</th></tr></thead><tbody><tr v-for=\"r in msg.payload.stats.recent\" :key=\"r.id\"><td>{{r.created_at}}</td><td>{{r.nickname}}</td><td>{{r.passed?'通關':'第 '+r.max_level+' 關'}}</td></tr></tbody></table><p>資料更新：{{msg.payload.stats.updated}}</p></div><p v-else>等待 SQLite 查詢</p></div></template>\n<style>.gbdash{padding:12px}.gbdash h2{margin-top:24px}.gbkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.gbkpis>div{padding:16px;background:#edf0f8;border-radius:8px;color:#24345b}.gbkpis strong{display:block;font-size:32px}.gbdash table{width:100%;border-collapse:collapse}.gbdash td,.gbdash th{text-align:left;padding:8px;border-bottom:1px solid #ccc}.gbbar{display:flex;align-items:center;gap:12px;margin:6px 0}.gbbar progress{flex:1;accent-color:#475d9b}</style>",
+        "storeOutMessages": true,
+        "passthru": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 1070,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "eaaf8958ce9f92e4",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-node-sqlite": "2.0.1",
+            "@flowfuse/node-red-dashboard": "1.39.0"
+        }
+    }
+]
