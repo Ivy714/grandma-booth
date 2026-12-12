@@ -1,4 +1,7 @@
 
+"""產生 4 張彩色測試照片到 tests/fixtures/（開發用，不是玩家照片）。"""
+from pathlib import Path
+
 from PIL import Image, ImageDraw
 
 # 測試照片的尺寸
@@ -19,6 +22,8 @@ for i, (color, label) in enumerate(colors, start=1):
 
     draw.text((width // 2 - 35, height // 2), label, fill="black")
 
-    image.save(f"captures/originals/photo_{i}.jpg")
+    out = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
+    out.mkdir(parents=True, exist_ok=True)
+    image.save(out / f"photo_{i}.jpg")
 
 print("四張測試照片建立完成！")

@@ -4,7 +4,7 @@
 
 玩家扮演被阿嬤叫去買東西的孫子，用四色 LED 與實體按鈕挑戰十關記憶遊戲。過關阿嬤稱讚，答錯被罵並結束。玩家在第幾關失敗，決定能和誰合照（阿嬤或偶像），拍完後合成一張紀念卡 JPG，存進 USB 隨身碟。遊戲過程透過 MQTT 傳送，由 Node-RED 呈現排行榜。
 
-**目前階段：規劃完成，尚未開始實作。** 本文件是整個專案的共同依據，遇到與實際做法不同時，先改這份文件再改程式。
+**目前階段：** 實體硬體腳位（Waveshare 3.5" LCD (A) 17 條杜邦線 + Pin 29–40 的 4 顆 LED 與 5 顆按鈕）已全部確認定案，開發重心已切換為 Raspberry Pi 5 實體硬體正式執行模式（硬體未接妥或驅動異常時直接報錯提示，不自動降級為模擬替身）。本文件是整個專案的共同依據，遇到與實際做法不同時，先改這份文件再改程式。
 
 ---
 
@@ -88,12 +88,12 @@ grandma-booth/
 ├─ requirements.txt
 ├─ README.md
 ├─ core/
-│  ├─ hardware.py           # LED 與按鈕封裝，含鍵盤模擬模式          [B]
+│  ├─ hardware.py           # 實體 LED 與按鈕（腳位在 config.py）      [A 整合 / C 接線測試]
 │  ├─ events.py             # MQTT 發佈                               [B]
 │  └─ storage.py            # SQLite 寫入與查詢                       [B]
 ├─ game/
-│  ├─ memory_game.py        # 十關邏輯                                [B]
-│  ├─ levels.json           # 每關序列長度與速度（數值由 C 設計）      [C]
+│  ├─ memory_game.py        # 十關邏輯（同學的難度設計 + GameSession） [B 的邏輯，A 整合]
+│  ├─ levels.json           # 目前沒有使用（難度寫在 memory_game.py）   
 │  ├─ dialogue.json         # 阿嬤台詞                                [B]
 │  └─ unlock_rules.json     # 失敗關卡 → 可合照對象                   [B]
 ├─ booth/
@@ -145,66 +145,59 @@ grandma-booth/
 |---|---|---|
 | 主機 | Raspberry Pi 5 | 已有 |
 | 相機 | 相機模組（課堂作業已驗證可用） | 已有 |
-| 螢幕 | Waveshare 3.5inch RPi LCD (C)，480×320，SPI，電阻式觸控 | 已購買 |
-| LED | 四色（紅、黃、藍、綠），各串 220–330Ω 電阻 | 已有 |
+| 螢幕 | Waveshare 3.5inch RPi LCD (A)，480×320，SPI，Rev4.0，XPT2046電阻式觸控 | 已購買 |
+| LED | 四色（紅、黃、綠、藍）共 4 顆，各串 220–330Ω 限流電阻（無白色開始燈） | 已有 |
 | 按鈕 | 12×12mm 輕觸開關 5 顆（四色加開始鍵）加方形按鍵帽 | 已購買 |
 | 接線 | 公對母杜邦線、麵包板 | 已有 |
 | 儲存 | USB 隨身碟 | 已有 |
 
-### 螢幕接線（13 條公對母杜邦線）
+### 螢幕接線（17 條公對母杜邦線）
 
-螢幕和 Pi 分開，用杜邦線連接：**螢幕 26 針母座的第 N 孔，接 Pi 的第 N 針**（母頭套在 Pi 的針上，公頭插進螢幕的孔）。線長請控制在 20cm 內並固定。
+螢幕和 Pi 分開，用公對母杜邦線連接：**公頭插螢幕背面的 26 孔排母，母頭套在 Raspberry Pi 5 的 40-pin 排針上，兩塊板找到 Pin 1 後同號對接**。線長請控制在 20cm 內並固定。
 
-| 螢幕針腳 = Pi 實體針腳 | 功能 |
-|---|---|
-| 1 | 3.3V 電源 |
-| 2 | 5V 電源 |
-| 6、9、20 | 接地 |
-| 11 | 觸控中斷 |
-| 18 | 顯示指令選擇 |
-| 19 | SPI 資料輸入 |
-| 21 | 觸控資料輸出 |
-| 22 | 重置 |
-| 23 | SPI 時脈 |
-| 24 | 顯示晶片選擇 |
-| 26 | 觸控晶片選擇 |
-
-官方接腳表還有重複的 3.3V、5V、接地針腳（第 4、14、17、25 針），目前推測它們在板子上是同一條線，所以先不接。**若畫面不穩定，再補接。**
-
-### LED 與按鈕（麵包板）
-
-這 9 個 GPIO 都在第 29 到 40 針，和螢幕使用的前 26 針完全不重疊。
-
-| 元件 | Pi 實體針腳 | GPIO |
+| 螢幕實體腳位 | Raspberry Pi 5 實體腳位 | 用途 |
 |---|---|---|
-| 紅色 LED | 29 | GPIO5 |
-| 黃色 LED | 31 | GPIO6 |
-| 藍色 LED | 32 | GPIO12 |
-| 綠色 LED | 33 | GPIO13 |
-| 紅色按鈕 | 35 | GPIO19 |
-| 黃色按鈕 | 36 | GPIO16 |
-| 藍色按鈕 | 37 | GPIO26 |
-| 綠色按鈕 | 38 | GPIO20 |
-| 開始鍵 | 40 | GPIO21 |
-| 共用接地 | 30、34 或 39 | GND |
+| 1、17 | 1、17（各自同號接） | 3.3V 電源 |
+| 2、4 | 2、4（各自同號接） | 5V 電源 |
+| 6、9、14、20、25 | 6、9、14、20、25（各自同號接） | GND 接地 |
+| 11 | 11 | 觸控中斷 `TP_IRQ` |
+| 18 | 18 | `LCD_RS`（資料／指令選擇） |
+| 19 | 19 | `SPI MOSI`（螢幕和觸控共用） |
+| 21 | 21 | `SPI MISO`（觸控回傳資料） |
+| 22 | 22 | 螢幕重置 `RST` |
+| 23 | 23 | `SPI 時鐘`（螢幕和觸控共用） |
+| 24 | 24 | 螢幕片選 `LCD_CS` |
+| 26 | 26 | 觸控片選 `TP_CS` |
 
-**電路接法**
+- 照表完整接需要 **17 條線**；螢幕背面的 **3、5、7、8、10、12、13、15、16** 為 NC（空腳），留空不接。
+- 此接線只使用實體 Pin 1–26，將 **實體 Pin 29–40** 完整留給 LED 與按鈕遊戲，兩者完全不重疊。
 
-- LED：`GPIO ── 電阻 ── LED 正極`，`LED 負極 ── GND`。
-- 按鈕：`GPIO ── 按鈕 ── GND`。程式啟用 Pi 內建的上拉電阻，按下時讀到低電位，不需要外接電阻。
-- 輕觸開關有四隻腳，必須**跨在麵包板中央溝槽上**。
-- 藍色與綠色 LED 的導通電壓較高，若偏暗，改用較小的電阻（例如 100Ω 左右）後實測。
+### LED 與按鈕（麵包板，實體 Pin 29–40）
+
+此配置使用樹莓派實體第 29～40 腳共 9 個 GPIO（4 顆 LED + 5 顆按鈕）與共用接地，與螢幕的 Pin 1–26 完全不重疊。**程式中的 GPIO 定義一律使用下表的 BCM GPIO 編號，不可誤填實體 Pin 編號。**
+
+| 顏色／功能 | LED 經電阻接到（實體 Pin / GPIO） | 按鈕訊號線接到（實體 Pin / GPIO） |
+|---|---|---|
+| 紅色 | 實體 40（`GPIO21`） | 實體 36（`GPIO16`） |
+| 黃色 | 實體 29（`GPIO5`） | 實體 33（`GPIO13`） |
+| 綠色 | 實體 31（`GPIO6`） | 實體 37（`GPIO26`） |
+| 藍色 | 實體 32（`GPIO12`） | 實體 35（`GPIO19`） |
+| 白色（開始鍵） | —（無 LED） | 實體 38（`GPIO20`） |
+| 共用地線 | 實體 34（`GND`）→ 麵包板藍色 `−` 排（30、39 亦為 GND） | ← 四顆 LED 短腳與五顆按鈕另一端皆接此排 |
+
+**電路接法與換線注意事項**
+
+- **改線提醒**：已移除白色開始燈（原 GPIO27），並將 `GPIO6`（實體 31）改分配給**綠色 LED**；紅鍵、黃燈、綠燈、藍燈均已移至上表最新腳位，換線前務必先關機拔電。
+- LED：`GPIO ── 限流電阻 ── LED 長腳（正極）`，`LED 短腳（負極） ── 麵包板共用 GND 排`。
+- 按鈕：`GPIO ── 按鈕 ── 麵包板共用 GND 排`（啟用 Pi 內建上拉電阻與防彈跳，無需外接電阻；四腳輕觸開關需跨麵包板中央溝槽）。
 
 ### 通電前檢查（必做，兩人簽名）
 
-通電前由接線的人（C）與複核的人（A）一起逐線核對，記錄在 `docs/wiring.md`：
-
-- [ ] 每條線的兩端都對照過本文件的腳位表
-- [ ] 沒有任何短路
-- [ ] **5V 沒有接到任何 GPIO 訊號腳**（接錯可能燒壞 Pi，而 Pi 是教材盒借來的）
-- [ ] 螢幕線 20cm 內並已固定
-- [ ] LED 都有串電阻
-
+- [ ] **確認螢幕 Pin 1（3.3V）與相鄰的 Pin 2（5V）沒有接反**
+- [ ] 每條線的兩端（Pin 1–26 螢幕 17 條線、Pin 29–40 遊戲 9 條訊號線 + 共用 GND）都對照過腳位表
+- [ ] 沒有任何短路，且 **5V 沒有接到任何 GPIO 訊號腳**
+- [ ] 螢幕線 20cm 內並已固定，舊版接在 `GPIO6` 的白燈線路已拆除改為綠燈
+- [ ] 四顆 LED 都有串接限流電阻
 ---
 
 ## 5. 模組之間的約定（介面）
@@ -223,22 +216,29 @@ grandma-booth/
 | `fail_level` | 整數或空值 | 失敗的關卡，通關則為空 |
 | `duration_sec` | 數字 | 遊玩秒數 |
 
-### 主要入口函式（草案）
+### 主要介面（詳見 `docs/interface.md`）
 
-| 函式 | 負責人 | 說明 |
+遊戲是**非阻塞**的：畫面每一幀呼叫 `update(dt)` 再讀狀態，遊戲函式不可以卡住。
+協定寫在 `core/models.py`；B 實作 `MemoryGame`，A 的畫面只依賴這份約定。
+
+| 名稱 | 負責人 | 說明 |
 |---|---|---|
-| `run_game(hw, levels, dialogue, on_event)` → 遊戲結果 | B | 跑完整場遊戲 |
-| `get_partners(result)` → 可合照對象清單 | B | 依 `unlock_rules.json` 決定 |
-| `run_booth(partner_id, result)` → 紀念卡檔案路徑 | A | 預覽、倒數、拍照、合成、存檔 |
-| `publish(topic, payload)` | B | 發佈 MQTT 事件，失敗時不可讓遊戲卡住 |
-| `save_play(result, partner, photo_file)` | B | 寫入 SQLite |
+| `game.memory_game.MemoryGame`（符合 `GameSession`） | B 的邏輯、A 整合 | `start()`、`update(dt)`、`press(color)`，以及 `level`、`phase`、`flash_color`、`message`、`result` 等屬性 |
+| `game.memory_game.get_partners(result)` | 同上 | 依 `unlock_rules.json` 回傳可合照對象 id 清單 |
+| `core.hardware.make_hardware(sim)` | A | 初始化實體 4 顆 LED 與 5 顆按鈕；正式模式下硬體初始化失敗時明確報錯並停止 |
+| `core.events.publish(topic, payload)` | B | 發佈 MQTT，失敗時不可讓遊戲卡住 |
+| `core.storage.save_play(...)`、`get_top_scores(limit)` | B | 寫入與讀取 SQLite |
+| `booth.composer.make_card(photos, frame_id, result, partner_name)` | A | 合成紀念卡（含照片、相框、角色與成績文字） |
+| `booth.camera.make_camera(sim)` | A | 正式模式使用 Picamera2，初始化失敗時明確報錯 |
+
+正式執行要求真實硬體與模組就位，不自動退回模擬替身
 
 ### MQTT 主題
 
 | 主題 | 時機 | 內容 |
 |---|---|---|
 | `game/start` | 玩家開始 | 暱稱、時間 |
-| `game/level` | 每關結束 | 關卡、是否通過 |
+| `game/level` | 每關結束（含第 10 關通關） | 關卡、是否通過 |
 | `game/result` | 遊戲結束 | 遊戲結果的所有欄位 |
 | `photo/saved` | 紀念卡存檔 | 檔名、合照對象 |
 
@@ -250,11 +250,11 @@ grandma-booth/
 
 ### 設定檔格式（草案）
 
-**`game/levels.json`**（C 設計數值，B 的程式讀取）：十個項目，每項有 `level`、`length`（序列長度，6 到 15）、`flash_ms`（LED 亮多久）、`gap_ms`（兩顆之間停多久）、`timeout_s`（作答時限）。**難度只改這個檔案，不要改程式。**
+**難度**（以同學的設計為準，寫在 `game/memory_game.py` 的 `TIMINGS`）：序列是累積式，開頭 4 個、每過一關加 1 個，所以第 1 關 5 個、第 10 關 14 個；亮燈 1.0 秒遞減到 0.4 秒，熄燈 0.5 秒遞減到 0.3 秒；沒有作答時限。`game/levels.json` 目前沒有被程式使用。
 
-**`game/dialogue.json`**（B）：`intro`（開場）、`pass`（過關稱讚）、`fail`（失敗責罵，依關卡區間分組）。每種放多句，程式隨機挑一句。
+**`game/dialogue.json`**：`intro`（開場）、`watch`（看題目）、`input`（輪到玩家）、`pass`（過關稱讚）、`fail`（失敗責罵，可再分 `early` 第 1–3 關、`mid` 第 4–7 關、`late` 第 8–10 關）。每種放多句，程式隨機挑一句；檔案空白或格式錯誤時改用內建台詞。
 
-**`game/unlock_rules.json`**（B）：失敗關卡區間對應可選的合照對象，例如較早失敗得到「阿嬤」，較晚失敗或通關可選偶像。
+**`game/unlock_rules.json`**：`fail` 是一串 `{"levels": [最小關, 最大關], "partners": [對象 id]}`，`passed` 是通關時可選的對象。對象 id 必須在 `config.PARTNERS` 裡，沒有符合時一律至少有 `grandma`。
 
 ### 紀念卡規格（A）
 
@@ -289,22 +289,25 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-`requirements.txt` 預計包含 `pygame`、`gpiozero`、`Pillow`、`paho-mqtt`。`picamera2` 是系統套件，用 apt 安裝，不放進 `requirements.txt`。
+`requirements.txt` 包含 `pygame`、`gpiozero`、`lgpio`、`Pillow`、`paho-mqtt`。`picamera2` 為系統套件，透過 `sudo apt install -y python3-picamera2` 安裝。
 
 ### 執行
 
 ```bash
-python main.py --sim    # 模擬模式：不需要硬體，用鍵盤操作
-python main.py          # 正常模式：需要接好硬體
-```
+# 1. 接線完成後，先執行硬體獨立點檢（確認 LED、按鈕與相機）
+python tools/hardware_check.py
 
-### 模擬模式（沒有硬體也能開發）
+# 2. 正式啟動主程式（透過 X11 顯示於 3.5 吋 SPI 螢幕，使用實體 GPIO、Picamera2 與真實 USB）
+DISPLAY=:0 SDL_VIDEODRIVER=x11 python main.py --fullscreen
 
-東西還沒到貨、或不在機台旁邊時，用模擬模式：
+# 3. 執行自動測試
+python -m unittest discover -s tests
 
-- LED 的亮暗改成在終端機（或畫面上）印出顏色。
-- 按鈕改成鍵盤按鍵（暫定 `R`、`Y`、`B`、`G` 代表四色，`Enter` 代表開始）。
-- 紀念卡合成（`booth/composer.py`）本來就不需要硬體，可以在自己的電腦上用範例照片開發。
+### A 已完成的檔案
+
+`main.py`（狀態機）、`integration.py`（整合層）、`ui/`（八個畫面、像素元件、像素阿嬤）、`booth/`（相機、合成、USB）、
+`core/models.py`（介面約定）、`stubs/`（B 還沒完成時的替身）、`tools/`（相框偵測、截圖、測試照片）、`tests/`。
+新增相框的方法見 `docs/frames.md`。
 
 ---
 
@@ -363,8 +366,8 @@ python main.py          # 正常模式：需要接好硬體
 | 順序 | 腳本 | 檢查什麼 |
 |---|---|---|
 | 1 | `tests/test_screen.py` | 螢幕顯示正常、中文不是方塊、觸控座標正確 |
-| 2 | `tests/test_leds.py` | 四顆 LED 逐一亮起，亮度可接受 |
-| 3 | `tests/test_buttons.py` | 五顆按鈕逐一按下都有反應，沒有連續觸發 |
+| 2 | `tests/test_leds.py` | 四顆 LED 逐一亮起，亮度可接受 LED：GPIO 21, 5, 6, 12 |
+| 3 | `tests/test_buttons.py` | 五顆按鈕逐一按下都有反應，沒有連續觸發 按鈕：GPIO 16, 13, 26, 19, 20|
 | 4 | `tests/test_camera.py` | 預覽流暢度、拍照存檔 |
 | 5 | `tests/test_composer.py` | 用範例照片合成紀念卡，檢查版面 |
 | 6 | 端到端 | 從開始玩到拿到紀念卡與 USB 檔案 |
@@ -398,14 +401,16 @@ python main.py          # 正常模式：需要接好硬體
 | 決策 | 原因 |
 |---|---|
 | 使用 3.5 吋 SPI 螢幕，不用 DSI 或 HDMI | 預算上限 NT$1,500，SPI 是最便宜且有官方 Pi 5 支援說明的選擇；代價是預覽不如 DSI 流暢 |
-| 螢幕與 Pi 分開，用杜邦線連接 | 螢幕要固定在機台正面，Pi 放在機台內部 |
+| 螢幕與 Pi 分開，用杜邦線連接 | 螢幕要固定在機台正面，Pi 放在機台內部 (17 條杜邦線連接，完整保留 Pin 29–40 給遊戲電路)|
 | LED 與按鈕用第 29 到 40 針 | 與螢幕使用的前 26 針不重疊 |
 | SQLite 只由 Python 寫入，Node-RED 只讀取 | 避免兩邊同時寫入，Node-RED 當機不影響遊戲 |
 | 不買熱感印表機 | 價格超出預算，紀念卡改為 JPG 存檔與 USB 匯出 |
 | 不買搖桿與 LED 點矩陣 | 最終版只做記憶遊戲，用四色 LED 與按鈕 |
 | 音效列為選配 | 預算與時間有限，需要時借同學的音響 |
 | 難度參數放在 JSON 檔 | 試玩後只改數字就能調整，不用動程式 |
-| 提供模擬模式 | 硬體到貨前、不在機台旁邊時，三個人也能同時開發 |
+| 難度以同學的設計為準（累積式序列 5 到 14 個、`TIMINGS`） | 同學已經設計並寫好，直接採用；`levels.json` 因此不使用 |
+| 實體按鈕由 `main.py` 統一讀取 | 開始鍵在每個畫面都能用；遊戲只管邏輯，不碰硬體 |
+| 正式執行鎖定實體硬體 | 避免硬體故障時靜默切換成模擬資料造成誤判，確保實機驗收真實可靠 |
 
 ---
 
@@ -420,7 +425,7 @@ python main.py          # 正常模式：需要接好硬體
 
 ## 12. 參考資料
 
-- 螢幕官方文件：[Waveshare 3.5inch RPi LCD (C)](https://www.waveshare.com/wiki/3.5inch_RPi_LCD_(C))，包含接腳表與驅動安裝步驟。
+- 螢幕官方文件：[Waveshare 3.5inch RPi LCD (A)](https://www.waveshare.com/wiki/3.5inch_RPi_LCD_(A))，包含接腳表與驅動安裝步驟。
 - 參考專案（拍貼流程參考）：[cupidbity/raspberry-photobooth](https://github.com/cupidbity/raspberry-photobooth)。它使用 DSI 螢幕與熱感印表機，我們的螢幕、解析度與輸出方式都不同，只參考流程，不照抄。
 - 《專題分工表》與《採購清單與實作方法》：放在共用資料夾。
 
@@ -428,8 +433,8 @@ python main.py          # 正常模式：需要接好硬體
 
 ## 團隊
 
-| 成員 | 負責 | 聯絡方式 |
+| 成員 | 負責 | 
 |---|---|---|
-| A | 拍貼、螢幕介面、視覺美術、整合 | （待填） |
-| B | 遊戲核心、世界觀、資料系統 | （待填） |
-| C | 關卡設計、硬體、外殼、簡報 | （待填） |
+| A | 拍貼、螢幕介面、視覺美術、整合 | 
+| B | 遊戲核心、世界觀、資料系統 | 
+| C | 關卡設計、硬體、外殼、簡報 |

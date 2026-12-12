@@ -1,90 +1,147 @@
+"""
+紀念卡合成。
 
-from PIL import Image, ImageDraw
+    card_path = make_card(
+        photo_paths,                      # 4 張照片，順序 = 相框由上到下
+        frame_id="default",               # config.FRAMES 裡的 id
+        result=GameResult(...),           # 可省略；有的話會把成績寫進相框的文字框
+        partner_name="阿嬤",
+    )
+
+相框由「PNG（中間透明）+ 同名 JSON（視窗座標）」組成，加新相框不需要改這個檔案。
+詳見 docs/frames.md。
+"""
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+from config import CARDS_DIR, FONT_PIXEL, FRAMES, FRAMES_DIR
 
 
-# 拍貼卡尺寸
-CARD_WIDTH = 800
-CARD_HEIGHT = 1200
+@dataclass
+class FrameSpec:
+    frame_id: str
+    png_path: Path
+    size: tuple
+    windows: list                      # [(x, y, w, h), ...] 由上到下
+    text_boxes: dict = field(default_factory=dict)    # {"result": (x,y,w,h), "date": (...)}
+    text_color: tuple = (40, 30, 60)
+
+
+_cache = {}
+
+
+def load_frame_spec(frame_id="default"):
+    if frame_id in _cache:
+        return _cache[frame_id]
+    if frame_id not in FRAMES:
+        raise KeyError(f"沒有這個相框：{frame_id}（已註冊：{', '.join(FRAMES)}）")
+    png = FRAMES_DIR / f"{FRAMES[frame_id]}.png"
+    meta = png.with_suffix(".json")
+    if not png.exists():
+        raise FileNotFoundError(f"找不到相框圖片：{png}")
+    if not meta.exists():
+        raise FileNotFoundError(
+            f"找不到相框設定：{meta.name}\n"
+            f"請先執行：python tools/make_frame_json.py assets/frames/{png.name}"
+        )
+    data = json.loads(meta.read_text(encoding="utf-8"))
+    spec = FrameSpec(
+        frame_id=frame_id,
+        png_path=png,
+        size=tuple(data["size"]),
+        windows=[tuple(w) for w in data["windows"]],
+        text_boxes={k: tuple(v) for k, v in data.get("text_boxes", {}).items()},
+        text_color=tuple(data.get("text_color", (40, 30, 60))),
+    )
+    _cache[frame_id] = spec
+    return spec
+
+
+def window_aspect(frame_id="default"):
+    """第一個視窗的寬高比。拍照畫面會照這個比例裁切，讓「預覽看到的 = 卡片上看到的」。"""
+    x, y, w, h = load_frame_spec(frame_id).windows[0]
+    return w / h
 
 
 def crop_to_fit(photo, target_width, target_height):
-    """
-    將照片置中裁切成指定尺寸，不會拉伸變形。
-    """
-
-    original_width, original_height = photo.size
-
-    # 計算填滿目標尺寸所需的縮放比例
-    scale = max(
-        target_width / original_width,
-        target_height / original_height
-    )
-
-    # 按照比例縮放
-    new_width = int(original_width * scale)
-    new_height = int(original_height * scale)
-
-    photo = photo.resize((new_width, new_height))
-
-    # 計算中央裁切座標
-    left = (new_width - target_width) // 2
-    top = (new_height - target_height) // 2
-
-    right = left + target_width
-    bottom = top + target_height
-
-    return photo.crop((left, top, right, bottom))
+    """等比例放大後置中裁切，填滿視窗，不會變形。"""
+    ow, oh = photo.size
+    scale = max(target_width / ow, target_height / oh)
+    nw, nh = max(int(round(ow * scale)), target_width), max(int(round(oh * scale)), target_height)
+    photo = photo.resize((nw, nh), Image.Resampling.LANCZOS)
+    left, top = (nw - target_width) // 2, (nh - target_height) // 2
+    return photo.crop((left, top, left + target_width, top + target_height))
 
 
+def _fit_text(draw, text, box_w, box_h, max_size=44):
+    """找出放得進文字框的最大字級（俐方體用 11 的倍數最清楚，放不下再縮小）。"""
+    sizes = [s for s in (44, 33, 22, 16, 11) if s <= max_size]
+    for size in sizes:
+        font = ImageFont.truetype(FONT_PIXEL, size)
+        if draw.textlength(text, font=font) <= box_w and size <= box_h:
+            return font
+    return ImageFont.truetype(FONT_PIXEL, 11)
 
-def create_card(photo_paths):
-    """
-    將四張照片組合成一張四格拍貼卡。
-    """
 
-    if len(photo_paths) != 4:
-        raise ValueError("必須提供四張照片！")
-
-    card = Image.new(
-        "RGB",
-        (CARD_WIDTH, CARD_HEIGHT),
-        "#F3F0E9"
-    )
-
-    draw = ImageDraw.Draw(card)
-
-    # 標題
+def _draw_in_box(draw, text, box, color):
+    x, y, w, h = box
+    font = _fit_text(draw, text, w, h)
+    tw = draw.textlength(text, font=font)
     draw.text(
-        (CARD_WIDTH // 2 - 50, 35),
-        "OUR MEMORY",
-        fill="#55534F"
+        (x + (w - tw) / 2, y + (h - font.size) / 2),
+        text, font=font, fill=color, stroke_width=1, stroke_fill=(255, 255, 255),
     )
 
-    # 照片框設定
-    margin_x = 50
-    start_y = 110
-    photo_width = 700
-    photo_height = 230
-    gap = 20
 
-    # 逐張處理照片
-    for i, photo_path in enumerate(photo_paths):
+def result_text(result, partner_name=None):
+    if result is None:
+        text = ""
+    elif result.passed:
+        text = "通關！"
+    else:
+        text = f"第{result.fail_level}關陣亡"
+    if partner_name:
+        text = f"{text}｜{partner_name}" if text else partner_name
+    return text
 
-        # 開啟照片
-        photo = Image.open(photo_path).convert("RGB")
 
-        # 依照照片框大小裁切
-        photo = crop_to_fit(
-            photo,
-            photo_width,
-            photo_height
+def _safe(name):
+    return re.sub(r"[^\w\u4e00-\u9fff-]+", "_", name or "player").strip("_") or "player"
+
+
+def make_card(photo_paths, frame_id="default", result=None, partner_name=None,
+              out_dir=None, filename=None):
+    spec = load_frame_spec(frame_id)
+    if len(photo_paths) != len(spec.windows):
+        raise ValueError(
+            f"相框「{frame_id}」需要 {len(spec.windows)} 張照片，收到 {len(photo_paths)} 張"
         )
 
-        # 計算照片放置位置
-        x = margin_x
-        y = start_y + i * (photo_height + gap)
+    frame = Image.open(spec.png_path).convert("RGBA")
+    card = Image.new("RGBA", frame.size, (0, 0, 0, 0))
+    for path, (x, y, w, h) in zip(photo_paths, spec.windows):
+        photo = Image.open(path).convert("RGB")
+        card.paste(crop_to_fit(photo, w, h), (x, y))
+    card = Image.alpha_composite(card, frame)       # 相框在最上層，透明處露出照片
 
-        # 將照片貼到拍貼卡
-        card.paste(photo, (x, y))
+    draw = ImageDraw.Draw(card)
+    if "result" in spec.text_boxes:
+        text = result_text(result, partner_name)
+        if text:
+            _draw_in_box(draw, text, spec.text_boxes["result"], spec.text_color)
+    if "date" in spec.text_boxes:
+        _draw_in_box(draw, datetime.now().strftime("%Y/%m/%d"), spec.text_boxes["date"], spec.text_color)
 
-    return card
+    out_dir = Path(out_dir) if out_dir else CARDS_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if filename is None:
+        nick = _safe(getattr(result, "nickname", None))
+        filename = f"card_{datetime.now():%Y%m%d_%H%M%S}_{nick}.jpg"
+    out = out_dir / filename
+    card.convert("RGB").save(out, quality=92)        # JPG 不支援透明，轉成 RGB
+    return out

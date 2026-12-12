@@ -1,5 +1,6 @@
-
 pygame
 gpiozero
+lgpio
 Pillow
 paho-mqtt
+# picamera2 是系統套件，請用 apt 安裝：sudo apt install -y python3-picamera2
