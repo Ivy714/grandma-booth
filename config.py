@@ -26,15 +26,15 @@ COLORS = {
     "danger": (255, 80, 80),
 }
 
-# 四色 LED / 按鈕（名稱要和 B 的遊戲約定一致）
-COLOR_NAMES = ("red", "yellow", "blue", "green")
+# 四色 LED / 按鈕（名稱要和 B 的遊戲約定一致，由左到右：藍、綠、黃、紅）
+COLOR_NAMES = ("blue", "green", "yellow", "red")
 LED_COLORS = {
-    "red": (232, 93, 93),
-    "yellow": (255, 209, 102),
     "blue": (96, 150, 255),
     "green": (112, 193, 165),
+    "yellow": (255, 209, 102),
+    "red": (232, 93, 93),
 }
-LED_LABELS = {"red": "紅", "yellow": "黃", "blue": "藍", "green": "綠"}
+LED_LABELS = {"blue": "藍", "green": "綠", "yellow": "黃", "red": "紅"}
 
 # ---------------------------------------------------------------- 字型
 FONT_DIR = PROJECT_DIR / "ui" / "fonts"
@@ -80,15 +80,15 @@ PARTNERS = {
 PARTNER_ORDER = ("grandma", "lucky", "classic", "idol_v")
 
 # ---------------------------------------------------------------- 模擬模式鍵盤
-# 沒有實體按鈕時：R / Y / B / G = 四色按鈕，Enter = 開始鍵
-KEY_TO_COLOR = {"r": "red", "y": "yellow", "b": "blue", "g": "green"}
+# 沒有實體按鈕時：B / G / Y / R = 四色按鈕（由左到右），Enter = 開始鍵
+KEY_TO_COLOR = {"b": "blue", "g": "green", "y": "yellow", "r": "red"}
 
 # ---------------------------------------------------------------- GPIO（BCM 編號）
 # 接線一律以這裡為準，實體針腳對照見 README.md 與 docs/wiring.md。
-# 紅燈 Pin 40(GPIO21)、黃燈 Pin 29(GPIO5)、綠燈 Pin 31(GPIO6)、藍燈 Pin 32(GPIO12)
-GPIO_LEDS = {"red": 21, "yellow": 5, "green": 6, "blue": 12}
-# 紅鍵 Pin 36(GPIO16)、黃鍵 Pin 33(GPIO13)、綠鍵 Pin 37(GPIO26)、藍鍵 Pin 35(GPIO19)
-GPIO_BUTTONS = {"red": 16, "yellow": 13, "green": 26, "blue": 19}
+# 藍燈 Pin 32(GPIO12)、綠燈 Pin 31(GPIO6)、黃燈 Pin 29(GPIO5)、紅燈 Pin 40(GPIO21)
+GPIO_LEDS = {"blue": 12, "green": 6, "yellow": 5, "red": 21}
+# 藍鍵 Pin 35(GPIO19)、綠鍵 Pin 37(GPIO26)、黃鍵 Pin 33(GPIO13)、紅鍵 Pin 36(GPIO16)
+GPIO_BUTTONS = {"blue": 19, "green": 26, "yellow": 13, "red": 16}
 GPIO_START_BUTTON = 20   # 實體針 38（白色開始鍵）
 GPIO_START_LED = None   # 已移除白色開始燈
 # 螢幕（SPI 顯示 + 觸控）用掉的 BCM 腳位，實體針 26、24、21、19、23、11、18、22。

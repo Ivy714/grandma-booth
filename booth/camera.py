@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 import pygame
-from PIL import Image
+from PIL import Image, ImageOps
 
 from config import FONT_PIXEL
 
@@ -78,7 +78,8 @@ class SimCamera(Camera):
         path.parent.mkdir(parents=True, exist_ok=True)
         frame = self._frame or self.get_frame()
         raw = pygame.image.tostring(frame, "RGB")
-        Image.frombytes("RGB", frame.get_size(), raw).save(path, quality=92)
+        img = Image.frombytes("RGB", frame.get_size(), raw)
+        ImageOps.mirror(img).save(path, quality=92)
         self._shots += 1
         return path
 
@@ -122,6 +123,8 @@ class PiCamera(Camera):
         path.parent.mkdir(parents=True, exist_ok=True)
         # 預覽與拍照共用同一組設定，不需要切換模式，拍照不會有延遲
         self._cam.capture_file(str(path))
+        with Image.open(path) as img:
+            ImageOps.mirror(img).save(path, quality=92)
         return path
 
 
