@@ -207,8 +207,6 @@ class ColorPads:
             pygame.draw.rect(surface, color, r)
             pygame.draw.rect(surface, shade(color, 1.35), (r.x, r.y, r.w, 5))
             pygame.draw.rect(surface, shade(color, 0.7), (r.x, r.bottom - 5, r.w, 5))
-            if on:
-                pygame.draw.rect(surface, (255, 255, 255), r.inflate(-14, -14), 3)
             label = font("pixel", 22).render(LED_LABELS[name], False, INK if on else shade(base, 0.7))
             surface.blit(label, label.get_rect(center=r.center))
 
