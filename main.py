@@ -18,6 +18,7 @@ import pygame
 
 from config import FPS, IDLE_TIMEOUT_SEC, KEY_TO_COLOR, SCANLINES, SCREEN_HEIGHT, SCREEN_WIDTH
 from integration import Services
+from core.audio import AudioManager
 from ui.components import make_scanlines, reset_fonts
 from ui.screens import (
     BoothScreen, BriefingScreen, CardScreen, ChoosePartnerScreen, LeaderboardScreen,
@@ -41,6 +42,7 @@ class App:
         self.canvas = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
         self.scanlines = make_scanlines() if SCANLINES else None
 
+        self.audio = AudioManager()
         self.services = Services(sim=sim, autoplay=autoplay, fail_at=fail_at)
         self.ctx = {}                  # 各畫面之間傳遞的資料（結果、合照對象、照片、紀念卡…）
         self.shots_dir = Path(shots_dir) if shots_dir else None
@@ -75,6 +77,7 @@ class App:
         self.state, self.screen = name, self.screens[name]
         self.idle = 0.0
         self.screen.enter(**ctx)
+        self.audio.enter(name, self.screen)
         self._shot_pending = name
 
     def _apply(self, nxt):
@@ -101,6 +104,7 @@ class App:
         """實體四色按鈕（或模擬模式鍵盤 R/Y/B/G）。"""
         self.idle = 0.0
         self._apply(self.screen.on_color(color))
+        self.audio.observe(self.state, self.screen)
 
     def click(self, pos):
         """程式碼模擬一次點擊（測試用），pos 是邏輯座標 480×320。"""
@@ -127,6 +131,7 @@ class App:
         if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
             self.idle = 0.0
             self._apply(self.screen.handle_event(event))
+            self.audio.observe(self.state, self.screen)
 
     # ------------------------------------------------------------ 主迴圈
     def step(self, dt, events=()):
@@ -140,6 +145,7 @@ class App:
                 else:
                     self.press_color(name)
         self._apply(self.screen.update(dt))
+        self.audio.observe(self.state, self.screen)
         self.idle += dt
         if self.screen.idle_timeout and self.idle >= IDLE_TIMEOUT_SEC:
             self.change_state("WELCOME")
@@ -192,6 +198,7 @@ class App:
             if self.services.hardware is not None:
                 self.services.hardware.close()
         finally:
+            self.audio.close()
             reset_fonts()
             pygame.quit()
 
