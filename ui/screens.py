@@ -181,6 +181,8 @@ class PlayScreen(Screen):
         self.session.press(color)
 
     def handle_event(self, event):
+        if not self.app.sim:
+            return None
         color = self.pads.handle_event(event, enabled=self.session.phase == PHASE_INPUT)
         if color:
             self._press(color)
@@ -354,6 +356,25 @@ def _crop_to_aspect(surf, aspect):
     return surf.subsurface((0, (h - nh) // 2, w, nh))
 
 
+def _build_window_overlays(spec, target_size):
+    """預先裁切每一格視窗對應的透明相框圖層，供拍照預覽即時疊加對位。"""
+    if not getattr(spec, "png_path", None):
+        return []
+    try:
+        frame_img = Image.open(spec.png_path).convert("RGBA")
+    except Exception:
+        return []
+    overlays = []
+    has_display = pygame.display.get_surface() is not None
+    for wx, wy, ww, wh in spec.windows:
+        crop = frame_img.crop((wx, wy, wx + ww, wy + wh)).resize(
+            target_size, Image.Resampling.LANCZOS
+        )
+        surf = pygame.image.frombuffer(crop.tobytes(), crop.size, "RGBA")
+        overlays.append(surf.convert_alpha() if has_display else surf)
+    return overlays
+
+
 class BoothScreen(Screen):
     READY, FLASH, REVIEW = 1.5, 0.18, 0.9
 
@@ -361,6 +382,7 @@ class BoothScreen(Screen):
         super().__init__(app)
         self.buttons = {"back": PixelButton(150, 250, 180, 44, "回首頁")}
         self.area = pygame.Rect(16, 40, 448, 232)
+        self.overlays = []
 
     def enter(self, partner_id="grandma", result=None, **ctx):
         super().enter()
@@ -376,6 +398,7 @@ class BoothScreen(Screen):
         pw, ph = (aw, int(aw / self.aspect)) if aw / self.aspect <= ah else (int(ah * self.aspect), ah)
         self.preview = pygame.Rect(0, 0, pw, ph)
         self.preview.center = self.area.center
+        self.overlays = _build_window_overlays(spec, self.preview.size)
         try:
             self.app.services.camera.start()
         except Exception as exc:
@@ -455,12 +478,21 @@ class BoothScreen(Screen):
         draw_text(s, f"第 {shot} / {self.total} 張", font("pixel", 22), COLORS["text"], midright=(W - 14, 22),
                   outline=INK)
         pygame.draw.rect(s, INK, self.preview.inflate(8, 8))
+        if self.phase in ("flash", "review") and n > 0:
+            overlay_idx = min(n - 1, len(self.overlays) - 1)
+        else:
+            overlay_idx = min(n, len(self.overlays) - 1)
+        overlay = self.overlays[overlay_idx] if overlay_idx >= 0 else None
         if self.phase == "review" and self.review_img is not None:
             self._blit_fit(s, self.review_img, mirror=False)
+            if overlay is not None:
+                s.blit(overlay, self.preview)
             draw_text(s, "OK!", font("pixel", 44), COLORS["secondary"], center=self.preview.center,
                       outline=INK, shadow=COLORS["primary"])
         elif self.frame is not None:
             self._blit_fit(s, self.frame, mirror=True)               # 預覽左右翻轉，像照鏡子
+            if overlay is not None:
+                s.blit(overlay, self.preview)
         for cx, cy in (self.preview.topleft, self.preview.topright, self.preview.bottomleft, self.preview.bottomright):
             pygame.draw.rect(s, COLORS["secondary"], (cx - 6, cy - 6, 12, 12), 3)   # 取景框四角
         if self.phase == "countdown":
